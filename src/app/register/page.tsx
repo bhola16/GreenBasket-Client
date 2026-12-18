@@ -9,6 +9,7 @@ import {
   EyeOff,
   Image as ImageIcon,
   Leaf,
+  Loader2,
   Lock,
   Mail,
   ShoppingBag,
@@ -21,14 +22,25 @@ import Link from "next/link";
 import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { toast } from "sonner";
+import { signIn, signUp } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 type UserRole = "customer" | "store_manager";
 
 export default function RegisterPage() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRole>("customer");
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [photoURL, setPhotoURL] = useState("");
   const [password, setPassword] = useState("");
+
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const passwordRules = [
     {
@@ -47,7 +59,8 @@ export default function RegisterPage() {
 
   const isPasswordValid = passwordRules.every((rule) => rule.valid);
 
-  const handleRegister = (event: React.FormEvent<HTMLFormElement>) => {
+  // Email and password registration
+  const handleRegister = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
 
@@ -56,8 +69,48 @@ export default function RegisterPage() {
       return;
     }
 
-    // Better Auth registration will be connected later.
-    toast.success("Form validation successful!");
+    try {
+      setLoading(true);
+
+      const { error } = await signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        image: photoURL.trim() || undefined,
+      });
+
+      if (error) {
+        toast.error(error.message || "Registration failed.");
+        return;
+      }
+
+      toast.success("Registration successful! Please log in.");
+      router.push("/login");
+    } catch {
+      toast.error("Something went wrong during registration.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Google registration
+  const handleGoogleRegister = async () => {
+    try {
+      setGoogleLoading(true);
+
+      const { error } = await signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      });
+
+      if (error) {
+        toast.error(error.message || "Google registration failed.");
+        setGoogleLoading(false);
+      }
+    } catch {
+      toast.error("Google registration failed. Please try again.");
+      setGoogleLoading(false);
+    }
   };
 
   return (
@@ -127,6 +180,7 @@ export default function RegisterPage() {
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Create an account
             </h2>
+
             <p className="mt-2 text-sm text-muted-foreground">
               Join GreenBasket and start shopping fresh.
             </p>
@@ -136,12 +190,16 @@ export default function RegisterPage() {
             {/* Name */}
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
+
               <div className="relative">
                 <UserRound className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
                 <Input
                   id="name"
                   name="name"
                   placeholder="Enter your full name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   className="h-11 pl-10"
                   required
                 />
@@ -151,13 +209,17 @@ export default function RegisterPage() {
             {/* Email */}
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
+
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
                 <Input
                   id="email"
                   name="email"
                   type="email"
                   placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="h-11 pl-10"
                   required
                 />
@@ -170,13 +232,17 @@ export default function RegisterPage() {
                 Profile Photo URL{" "}
                 <span className="text-muted-foreground">(Optional)</span>
               </Label>
+
               <div className="relative">
                 <ImageIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
                 <Input
                   id="image"
                   name="image"
                   type="url"
                   placeholder="https://example.com/photo.jpg"
+                  value={photoURL}
+                  onChange={(e) => setPhotoURL(e.target.value)}
                   className="h-11 pl-10"
                 />
               </div>
@@ -209,7 +275,7 @@ export default function RegisterPage() {
                 </button>
               </div>
 
-              {/* Live Password Validation */}
+              {/* Password Validation */}
               <div className="rounded-lg bg-muted/50 p-3">
                 <p className="mb-2 text-xs font-semibold text-muted-foreground">
                   PASSWORD REQUIREMENTS
@@ -233,6 +299,7 @@ export default function RegisterPage() {
                       ) : (
                         <span className="size-1.5 rounded-full bg-current" />
                       )}
+
                       {rule.label}
                     </div>
                   ))}
@@ -255,6 +322,7 @@ export default function RegisterPage() {
                       : "border-border hover:border-green-500 hover:bg-muted"
                   }`}>
                   <ShoppingBag size={22} className="shrink-0" />
+
                   <span>
                     <span className="block text-sm font-semibold">
                       Normal User
@@ -275,6 +343,7 @@ export default function RegisterPage() {
                       : "border-border hover:border-green-500 hover:bg-muted"
                   }`}>
                   <Store size={22} className="shrink-0" />
+
                   <span>
                     <span className="block text-sm font-semibold">
                       Store Manager
@@ -290,23 +359,42 @@ export default function RegisterPage() {
             {/* Register */}
             <Button
               type="submit"
+              disabled={loading}
               className="h-11 w-full bg-green-600 font-semibold text-white transition hover:bg-green-700">
-              Create Account
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Creating Account...
+                </>
+              ) : (
+                "Create Account"
+              )}
             </Button>
           </form>
 
           {/* Divider */}
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-border" />
+
             <span className="shrink-0 text-xs text-muted-foreground">
               OR CONTINUE WITH
             </span>
+
             <div className="h-px flex-1 bg-border" />
           </div>
 
           {/* Google */}
-          <Button variant="outline" className="h-11 w-full" type="button">
-            <FcGoogle className="mr-2 size-5 text-[#4285F4]" />
+          <Button
+            variant="outline"
+            className="h-11 w-full"
+            type="button"
+            disabled={googleLoading}
+            onClick={handleGoogleRegister}>
+            {googleLoading ? (
+              <Loader2 className="mr-2 size-5 animate-spin" />
+            ) : (
+              <FcGoogle className="mr-2 size-5" />
+            )}
             Continue with Google
           </Button>
 

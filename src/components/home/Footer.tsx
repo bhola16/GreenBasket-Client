@@ -1,3 +1,4 @@
+"use client";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -140,7 +141,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t pt-6 text-center sm:flex-row sm:text-left">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} GreenBasket. All rights reserved.
+            © 2026 GreenBasket. All rights reserved.
           </p>
 
           <Link

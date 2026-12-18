@@ -1,15 +1,43 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Eye, EyeOff, Leaf, Loader2, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Leaf, Loader2, Lock, Mail } from "lucide-react";
+import { Suspense, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
+import Image from "next/image";
+
+function getDashboardPath(role?: string) {
+  switch (role) {
+    case "admin":
+      return "/dashboard/admin";
+
+    case "store_manager":
+      return "/dashboard/store-manager";
+
+    case "customer":
+    default:
+      return "/dashboard/customer";
+  }
+}
+
+function getSafeRedirect(callbackUrl: string | null, role?: string) {
+  if (
+    callbackUrl &&
+    callbackUrl.startsWith("/") &&
+    !callbackUrl.startsWith("//")
+  ) {
+    return callbackUrl;
+  }
+
+  return getDashboardPath(role);
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -35,10 +63,35 @@ function LoginForm() {
     try {
       setLoading(true);
 
-      // Better Auth login will be connected in the next step.
+      const { data, error } = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
 
-      toast.error("Login authentication is not connected yet.");
-    } catch {
+      if (error) {
+        toast.error(error.message || "Invalid email or password.");
+        return;
+      }
+
+      if (!data?.user) {
+        toast.error("Unable to retrieve your account information.");
+        return;
+      }
+
+      const role = (
+        data.user as typeof data.user & {
+          role?: string;
+        }
+      ).role;
+
+      toast.success("Login successful!");
+
+      const destination = getSafeRedirect(intendedRoute, role);
+
+      router.replace(destination);
+      router.refresh();
+    } catch (error) {
+      console.error("Login error:", error);
       toast.error("Login failed. Please check your credentials.");
     } finally {
       setLoading(false);
@@ -49,13 +102,13 @@ function LoginForm() {
     try {
       setGoogleLoading(true);
 
-      // Google social authentication will be connected
-      // through Better Auth in the next step.
-
-      toast.error("Google login is not connected yet.");
-    } catch {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard/",
+      });
+    } catch (error) {
+      console.error("Google login error:", error);
       toast.error("Google login failed. Please try again.");
-    } finally {
       setGoogleLoading(false);
     }
   };
@@ -68,10 +121,15 @@ function LoginForm() {
           <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-green-500/30 blur-2xl" />
           <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-lime-400/20 blur-2xl" />
 
-          <Link href="/" className="relative flex items-center gap-3">
-            <div className="rounded-xl bg-white p-2">
-              <Leaf className="h-7 w-7 text-green-700" />
-            </div>
+          <Link href="/" className="flex items-center gap-3">
+            <Image
+              src="/images/greenbasket.png"
+              alt="GreenBasket"
+              width={48}
+              height={48}
+              priority
+              className="rounded-lg bg-white p-1"
+            />
             <span className="text-2xl font-bold">GreenBasket</span>
           </Link>
 
@@ -126,6 +184,7 @@ function LoginForm() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="h-12 pl-10"
+                    autoComplete="email"
                     required
                   />
                 </div>
@@ -152,6 +211,7 @@ function LoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-12 pl-10 pr-12"
+                    autoComplete="current-password"
                     required
                   />
 
@@ -173,7 +233,7 @@ function LoginForm() {
 
               <Button
                 type="submit"
-                disabled={loading}
+                disabled={loading || googleLoading}
                 className="h-12 w-full bg-green-700 text-base font-semibold hover:bg-green-800">
                 {loading ? (
                   <>
@@ -201,7 +261,7 @@ function LoginForm() {
             <Button
               type="button"
               variant="outline"
-              disabled={googleLoading}
+              disabled={loading || googleLoading}
               onClick={handleGoogleLogin}
               className="h-12 w-full gap-3">
               {googleLoading ? (
