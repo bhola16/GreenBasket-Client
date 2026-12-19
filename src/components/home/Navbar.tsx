@@ -12,11 +12,12 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { signOut, useSession } from "@/lib/auth-client";
+import { useCart } from "@/context/CartContext";
 
 type UserRole = "user" | "customer" | "store_manager" | "admin";
 
@@ -27,10 +28,6 @@ type AuthUser = {
   image?: string | null;
   role?: UserRole;
 };
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
 
 function getDashboardPath(role?: UserRole) {
   switch (role) {
@@ -43,103 +40,91 @@ function getDashboardPath(role?: UserRole) {
   }
 }
 
-function getCartCount(payload: any): number {
-  const cart = payload?.data ?? payload?.cart ?? payload;
-
-  const items = Array.isArray(cart)
-    ? cart
-    : (cart?.items ?? cart?.products ?? []);
-
-  if (!Array.isArray(items)) return 0;
-
-  return items.reduce(
-    (total: number, item: any) => total + (Number(item.quantity) || 1),
-    0,
-  );
-}
-
 export function Navbar() {
   const router = useRouter();
 
   const { data: session, isPending } = useSession();
+  const { cartCount } = useCart();
 
   const user = session?.user as AuthUser | undefined;
   const isLoggedIn = !!user;
+
   const isCustomer =
     isLoggedIn &&
     (!user.role || user.role === "customer" || user.role === "user");
 
-  const [cartCount, setCartCount] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const profileRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileButtonRef = useRef<HTMLButtonElement>(null);
 
   const dashboardPath = getDashboardPath(user?.role);
 
-  // Fetch dynamic cart count
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleOutsideClick = (event: PointerEvent) => {
+      const target = event.target as Node;
 
-  const fetchCartCount = useCallback(async () => {
-    if (!isCustomer) {
-      setCartCount(0);
-      return;
-    }
-
-    try {
-      const response = await fetch(`${API_URL}/api/cart`, {
-        method: "GET",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error("Cart fetching failed");
+      if (profileRef.current && !profileRef.current.contains(target)) {
+        setProfileOpen(false);
       }
 
-      const result = await response.json();
-      setCartCount(getCartCount(result));
-    } catch {
-      setCartCount(0);
-      toast.error("Unable to fetch cart. Please try again.");
-    }
-  }, [isCustomer]);
+      if (
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(target) &&
+        !mobileButtonRef.current?.contains(target)
+      ) {
+        setMobileOpen(false);
+      }
+    };
 
-  useEffect(() => {
-    fetchCartCount();
-  }, [fetchCartCount]);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+        setMobileOpen(false);
+      }
+    };
 
-  // Refresh cart count when the user returns to the page
-  useEffect(() => {
-    window.addEventListener("focus", fetchCartCount);
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
 
     return () => {
-      window.removeEventListener("focus", fetchCartCount);
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
-  }, [fetchCartCount]);
+  }, []);
 
   const handleLogout = async () => {
     try {
       setLoggingOut(true);
 
-      await signOut();
+      const { error } = await signOut();
 
-      setCartCount(0);
+      if (error) {
+        throw new Error("Logout failed");
+      }
+
       setMobileOpen(false);
+      setProfileOpen(false);
 
       toast.success("Logged out successfully.");
 
       router.replace("/login");
       router.refresh();
-    } catch (error) {
-      console.error("Logout error:", error);
+    } catch {
       toast.error("Logout failed. Please try again.");
     } finally {
       setLoggingOut(false);
     }
   };
 
-  const closeMobileMenu = () => setMobileOpen(false);
+  const closeMenus = () => {
+    setMobileOpen(false);
+    setProfileOpen(false);
+  };
 
   const navLinks = [
     { name: "Home", href: "/" },
@@ -154,7 +139,7 @@ export function Navbar() {
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2"
-          onClick={closeMobileMenu}>
+          onClick={closeMenus}>
           <Image
             src="/images/greenbasket.png"
             alt="GreenBasket Logo"
@@ -175,6 +160,7 @@ export function Navbar() {
             <Link
               key={link.href}
               href={link.href}
+              onClick={closeMenus}
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-green-600">
               {link.name}
             </Link>
@@ -188,6 +174,7 @@ export function Navbar() {
           {/* Cart */}
           <Link
             href="/cart"
+            onClick={closeMenus}
             aria-label={`Shopping cart, ${cartCount} items`}
             className="relative rounded-md p-2 transition-colors hover:bg-muted">
             <ShoppingCart className="size-5" />
@@ -203,8 +190,12 @@ export function Navbar() {
           {isPending ? (
             <div className="h-9 w-24 animate-pulse rounded-md bg-muted" />
           ) : isLoggedIn ? (
-            <details className="group relative">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border p-1 pr-3 transition-colors hover:bg-muted [&::-webkit-details-marker]:hidden">
+            <div ref={profileRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen(!profileOpen)}
+                className="flex cursor-pointer items-center gap-2 rounded-full border p-1 pr-3 transition-colors hover:bg-muted">
                 <div className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400">
                   {user.image ? (
                     <Image
@@ -223,41 +214,52 @@ export function Navbar() {
                   {user.name || "My Account"}
                 </span>
 
-                <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-              </summary>
+                <ChevronDown
+                  className={`size-4 text-muted-foreground transition-transform ${
+                    profileOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border bg-background p-2 shadow-lg">
-                <div className="border-b px-3 py-2">
-                  <p className="truncate text-sm font-semibold">{user.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {user.email}
-                  </p>
+              {profileOpen && (
+                <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border bg-background p-2 shadow-lg">
+                  <div className="border-b px-3 py-2">
+                    <p className="truncate text-sm font-semibold">
+                      {user.name}
+                    </p>
+
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+
+                  <Link
+                    href="/profile"
+                    onClick={closeMenus}
+                    className="flex items-center mt-1 gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted">
+                    <UserRound className="size-4" />
+                    My Profile
+                  </Link>
+
+                  <Link
+                    href={dashboardPath}
+                    onClick={closeMenus}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted">
+                    <LayoutDashboard className="size-4" />
+                    Dashboard
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950">
+                    <LogOut className="size-4" />
+                    {loggingOut ? "Logging out..." : "Logout"}
+                  </button>
                 </div>
-
-                <Link
-                  href="/profile"
-                  className="flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted">
-                  <UserRound className="size-4" />
-                  My Profile
-                </Link>
-
-                <Link
-                  href={dashboardPath}
-                  className="flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted">
-                  <LayoutDashboard className="size-4" />
-                  Dashboard
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={loggingOut}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950">
-                  <LogOut className="size-4" />
-                  {loggingOut ? "Logging out..." : "Logout"}
-                </button>
-              </div>
-            </details>
+              )}
+            </div>
           ) : (
             <div className="flex items-center gap-3">
               <Link
@@ -281,6 +283,7 @@ export function Navbar() {
 
           <Link
             href="/cart"
+            onClick={closeMenus}
             aria-label={`Shopping cart, ${cartCount} items`}
             className="relative rounded-md p-2">
             <ShoppingCart className="size-5" />
@@ -293,8 +296,10 @@ export function Navbar() {
           </Link>
 
           <button
+            ref={mobileButtonRef}
             type="button"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(!mobileOpen)}
             className="rounded-md p-2 transition-colors hover:bg-muted">
             {mobileOpen ? (
@@ -308,13 +313,15 @@ export function Navbar() {
 
       {/* Mobile Navigation */}
       {mobileOpen && (
-        <div className="border-t bg-background px-4 py-4 md:hidden">
+        <div
+          ref={mobileMenuRef}
+          className="border-t bg-background px-4 py-4 md:hidden">
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={closeMobileMenu}
+                onClick={closeMenus}
                 className="rounded-md px-3 py-3 text-sm font-medium transition-colors hover:bg-muted hover:text-green-600">
                 {link.name}
               </Link>
@@ -345,6 +352,7 @@ export function Navbar() {
                         <p className="truncate text-sm font-semibold">
                           {user.name}
                         </p>
+
                         <p className="truncate text-xs text-muted-foreground">
                           {user.email}
                         </p>
@@ -353,7 +361,7 @@ export function Navbar() {
 
                     <Link
                       href="/profile"
-                      onClick={closeMobileMenu}
+                      onClick={closeMenus}
                       className="flex items-center gap-2 rounded-md px-3 py-3 text-sm hover:bg-muted">
                       <UserRound className="size-4" />
                       My Profile
@@ -374,14 +382,14 @@ export function Navbar() {
 
                     <Link
                       href="/login"
-                      onClick={closeMobileMenu}
+                      onClick={closeMenus}
                       className="rounded-md px-3 py-3 text-sm font-medium hover:bg-muted">
                       Login
                     </Link>
 
                     <Link
                       href="/register"
-                      onClick={closeMobileMenu}
+                      onClick={closeMenus}
                       className="rounded-md bg-green-600 px-3 py-3 text-sm font-medium text-white hover:bg-green-700">
                       Register
                     </Link>

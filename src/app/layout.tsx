@@ -5,6 +5,7 @@ import "./globals.css";
 import { Navbar } from "@/components/home/Navbar";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "sonner";
+import { CartProvider } from "@/context/CartContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,14 +31,12 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange>
-          <Navbar />
-          {children}
-          <Toaster position="bottom-right" richColors closeButton />
+        <ThemeProvider>
+          <CartProvider>
+            <Navbar />
+            {children}
+            <Toaster position="bottom-right" richColors closeButton />
+          </CartProvider>
         </ThemeProvider>
       </body>
     </html>
