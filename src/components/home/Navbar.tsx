@@ -141,7 +141,7 @@ export function Navbar() {
           className="flex shrink-0 items-center gap-2"
           onClick={closeMenus}>
           <Image
-            src="/images/greenbasket2.png"
+            src="/images/hero/greenBasket.png"
             alt="GreenBasket Logo"
             width={42}
             height={42}
