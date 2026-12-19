@@ -12,22 +12,18 @@ export default function DashboardPage() {
     if (isPending) return;
 
     if (!session?.user) {
-      router.replace("/login?callbackUrl=%2Fdashboard");
+      router.replace("/login");
       return;
     }
 
-    const role = (
-      session.user as typeof session.user & {
-        role?: string;
-      }
-    ).role;
+    const role = session.user.role as string | undefined;
 
     if (role === "admin") {
       router.replace("/dashboard/admin");
     } else if (role === "manager") {
-      router.replace("/dashboard/store-manager");
+      router.replace("/dashboard/manager");
     } else {
-      router.replace("/dashboard/user");
+      router.replace("/dashboard/customer");
     }
   }, [session, isPending, router]);
 

@@ -69,37 +69,23 @@ function LoginForm() {
       });
 
       if (error) {
-        console.error("Login error:", error);
         toast.error(error.message || "Login failed.");
         return;
       }
-      console.log("Login data:", data);
-
-      // if (error) {
-      //   toast.error(error.message || "Invalid email or password.");
-      //   return;
-      // }
 
       if (!data?.user) {
-        toast.error("Unable to retrieve your account information.");
+        toast.error("Unable to retrieve account information.");
         return;
       }
 
-      const role = (
-        data.user as typeof data.user & {
-          role?: string;
-        }
-      ).role;
+      const role = data.user.role as string | undefined;
 
       toast.success("Login successful!");
 
-      const destination = getSafeRedirect(intendedRoute, role);
-
-      router.replace(destination);
-      router.refresh();
+      router.replace(getDashboardPath(role));
     } catch (error) {
       console.error("Login error:", error);
-      toast.error("Login failed. Please check your credentials.");
+      toast.error("Login failed. Please try again.");
     } finally {
       setLoading(false);
     }

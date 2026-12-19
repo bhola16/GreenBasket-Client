@@ -28,8 +28,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const user = session?.user;
 
-  const role = (user as (typeof user & { role?: DashboardRole }) | undefined)
-    ?.role;
+  const role = user?.role as string | undefined;
 
   const dashboardRole: DashboardRole =
     role === "admin" ? "admin" : role === "manager" ? "manager" : "customer";
@@ -37,8 +36,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const correctPath = dashboardPaths[dashboardRole];
 
   const isCorrectPath =
-    pathname === correctPath || pathname.startsWith(`${correctPath}/`);
+    pathname === "/dashboard" ||
+    pathname === correctPath ||
+    pathname.startsWith(`${correctPath}/`);
 
+    
   useEffect(() => {
     if (isPending) return;
 

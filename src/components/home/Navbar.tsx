@@ -16,8 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { signOut, useSession } from "@/lib/auth-client";
 import { useCart } from "@/context/CartContext";
+import { signOut, useSession } from "@/lib/auth-client";
 
 type UserRole = "user" | "customer" | "manager" | "admin";
 
@@ -133,7 +133,7 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-90 border-b bg-background/95 backdrop-blur">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link
@@ -141,7 +141,7 @@ export function Navbar() {
           className="flex shrink-0 items-center gap-2"
           onClick={closeMenus}>
           <Image
-            src="/images/greenbasket.png"
+            src="/images/greenbasket2.png"
             alt="GreenBasket Logo"
             width={42}
             height={42}
@@ -222,17 +222,25 @@ export function Navbar() {
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border bg-background p-2 shadow-lg">
-                  <div className="border-b px-3 py-2">
-                    <p className="truncate text-sm font-semibold">
-                      {user.name}
-                    </p>
+                <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border bg-background p-2 shadow-lg">
+                  <div className="border-b px-2 py-1">
+                    <div className="flex flex-col gap-1">
+                      <p className="truncate text-sm font-semibold">
+                        {user.name}
+                      </p>
 
-                    <p className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {user.email}
+                      </p>
+
+                      <div className="mt-1">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-green-500/10 px-2.5 py-1 text-xs font-medium capitalize text-green-600 dark:text-green-400">
+                          <span className="size-1.5 rounded-full bg-green-500" />
+                          {user.role}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-
                   <Link
                     href="/profile"
                     onClick={closeMenus}
@@ -348,14 +356,21 @@ export function Navbar() {
                         )}
                       </div>
 
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="truncate text-sm font-semibold leading-tight">
                           {user.name}
                         </p>
 
                         <p className="truncate text-xs text-muted-foreground">
                           {user.email}
                         </p>
+
+                        <div className="pt-1">
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-green-500/10 px-2 py-1 text-[11px] font-semibold capitalize text-green-600 dark:text-green-400">
+                            <span className="size-1.5 rounded-full bg-green-500" />
+                            {user.role}
+                          </span>
+                        </div>
                       </div>
                     </div>
 

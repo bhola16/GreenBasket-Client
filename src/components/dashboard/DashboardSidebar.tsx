@@ -67,12 +67,12 @@ const navigation = {
     },
     {
       label: "My Store",
-      href: "/dashboard/manager/store",
+      href: "/dashboard/manager/my-store",
       icon: Store,
     },
     {
-      label: "Products",
-      href: "/dashboard/manager/products",
+      label: "Add Product",
+      href: "/dashboard/manager/add-product",
       icon: Package,
     },
     {
@@ -190,7 +190,9 @@ export function DashboardSidebar({
           const Icon = item.icon;
 
           const active =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+            item.href === `/dashboard/${role}`
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
           return (
             <Link
