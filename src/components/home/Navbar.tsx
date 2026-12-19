@@ -19,7 +19,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { signOut, useSession } from "@/lib/auth-client";
 import { useCart } from "@/context/CartContext";
 
-type UserRole = "user" | "customer" | "store_manager" | "admin";
+type UserRole = "user" | "customer" | "manager" | "admin";
 
 type AuthUser = {
   id: string;
@@ -33,8 +33,8 @@ function getDashboardPath(role?: UserRole) {
   switch (role) {
     case "admin":
       return "/dashboard/admin";
-    case "store_manager":
-      return "/dashboard/store-manager";
+    case "manager":
+      return "/dashboard/manager";
     default:
       return "/dashboard/customer";
   }

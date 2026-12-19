@@ -2,22 +2,14 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 
-const mongoUri = process.env.MONGODB_URI;
-
-if (!mongoUri) {
-  throw new Error("MONGODB_URI is not configured.");
-}
-
-const client = new MongoClient(mongoUri);
+const client = new MongoClient(process.env.MONGODB_URI!);
 const db = client.db("green-Basket");
 
 export const auth = betterAuth({
   appName: "GreenBasket",
 
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: process.env.NEXT_PUBLIC_FRONTEND_URL,
   secret: process.env.BETTER_AUTH_SECRET,
-
-  trustedOrigins: [process.env.NEXT_PUBLIC_FRONTEND_URL!],
 
   database: mongodbAdapter(db, {
     client,
@@ -25,14 +17,14 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    autoSignIn: false,
     minPasswordLength: 6,
-    maxPasswordLength: 128,
   },
 
   user: {
     additionalFields: {
       role: {
-        type: ["customer", "store_manager"],
+        type: ["customer", "manager", "admin"],
         required: false,
         defaultValue: "customer",
         input: true,

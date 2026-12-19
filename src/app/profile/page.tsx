@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-type UserRole = "user" | "customer" | "store_manager" | "admin";
+type UserRole = "user" | "customer" | "manager" | "admin";
 
 export default function ProfilePage() {
   const router = useRouter();

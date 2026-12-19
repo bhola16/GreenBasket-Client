@@ -18,8 +18,8 @@ function getDashboardPath(role?: string) {
     case "admin":
       return "/dashboard/admin";
 
-    case "store_manager":
-      return "/dashboard/store-manager";
+    case "manager":
+      return "/dashboard/manager";
 
     case "customer":
     default:
@@ -69,9 +69,16 @@ function LoginForm() {
       });
 
       if (error) {
-        toast.error(error.message || "Invalid email or password.");
+        console.error("Login error:", error);
+        toast.error(error.message || "Login failed.");
         return;
       }
+      console.log("Login data:", data);
+
+      // if (error) {
+      //   toast.error(error.message || "Invalid email or password.");
+      //   return;
+      // }
 
       if (!data?.user) {
         toast.error("Unable to retrieve your account information.");

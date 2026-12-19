@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { signIn, signUp } from "@/lib/auth-client";
 import {
   Check,
   Eye,
@@ -19,13 +20,12 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { toast } from "sonner";
-import { signIn, signUp } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
 
-type UserRole = "customer" | "store_manager";
+type UserRole = "customer" | "manager";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -77,6 +77,7 @@ export default function RegisterPage() {
         email: email.trim(),
         password,
         image: photoURL.trim() || undefined,
+        role,
       });
 
       if (error) {
@@ -85,7 +86,7 @@ export default function RegisterPage() {
       }
 
       toast.success("Registration successful! Please log in.");
-      router.push("/login");
+      router.replace("/login");
     } catch {
       toast.error("Something went wrong during registration.");
     } finally {
@@ -335,10 +336,10 @@ export default function RegisterPage() {
 
                 <button
                   type="button"
-                  aria-pressed={role === "store_manager"}
-                  onClick={() => setRole("store_manager")}
+                  aria-pressed={role === "manager"}
+                  onClick={() => setRole("manager")}
                   className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-200 ${
-                    role === "store_manager"
+                    role === "manager"
                       ? "border-green-600 bg-green-50 text-green-700 ring-1 ring-green-600 dark:bg-green-950/40 dark:text-green-400"
                       : "border-border hover:border-green-500 hover:bg-muted"
                   }`}>
